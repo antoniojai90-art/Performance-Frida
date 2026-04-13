@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Torre Frida · Dashboard de Desarrollo · Marzo 2026</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root {
+    --terra: #C84B2D;
+    --terra-light: #E8A08A;
+    --blue-dark: #2a5298;
+    --blue-mid: #5d8ab8;
+    --blue-light: #8fb3d1;
+    --chart-blue: #3266ad;
+    --bg: #F9F7F4;
+    --surface: #FFFFFF;
+    --surface2: #F3F0EB;
+    --border: rgba(0,0,0,0.1);
+    --border-strong: rgba(0,0,0,0.18);
+    --text-primary: #1A1A18;
+    --text-secondary: #5A5855;
+    --text-tertiary: #8A8785;
+    --green: #2E7D32;
+    --green-bg: #EDF7ED;
+    --green-text: #1B5E20;
+    --warn: #9A6B00;
+    --warn-bg: #FFF8E1;
+    --warn-text: #7A5100;
+    --info: #1565C0;
+    --info-bg: #E3F2FD;
+    --info-text: #0D47A1;
+    --radius-sm: 6px;
+    --radius-md: 8px;
+    --radius-lg: 12px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text-primary); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 14px; line-height: 1.5; min-height: 100vh; }
+
+  .page { max-width: 1100px; margin: 0 auto; padding: 32px 24px 60px; }
+
+  /* HEADER */
+  .hdr { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 28px; padding-bottom: 20px; border-bottom: 1.5px solid var(--border-strong); }
+  .hdr-logo { display: flex; align-items: center; gap: 14px; }
+  .hdr-badge { background: var(--terra); color: #fff; font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; padding: 5px 12px; border-radius: var(--radius-sm); }
+  .hdr-titles { display: flex; flex-direction: column; gap: 2px; }
+  .hdr-brand { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--text-tertiary); }
+  .hdr-title { font-size: 22px; font-weight: 600; color: var(--text-primary); }
+  .hdr-r { text-align: right; font-size: 12px; color: var(--text-tertiary); line-height: 1.7; }
+  .hdr-r strong { color: var(--text-secondary); }
+
+  /* TABS */
+  .tabs { display: flex; gap: 2px; margin-bottom: 24px; border-bottom: 1px solid var(--border); }
+  .tab { font-size: 13px; font-weight: 500; padding: 10px 18px; cursor: pointer; color: var(--text-secondary); border: none; border-bottom: 2px solid transparent; margin-bottom: -1px; background: none; font-family: inherit; transition: color .15s; }
+  .tab:hover:not(.active) { color: var(--text-primary); }
+  .tab.active { color: var(--terra); border-bottom: 2px solid var(--terra); }
+
+  /* PANELS */
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* SECTION LABEL */
+  .sec { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--text-tertiary); font-weight: 600; margin: 20px 0 10px; }
+  .sec:first-child { margin-top: 0; }
+
+  /* KPI GRIDS */
+  .k4 { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 10px; margin-bottom: 16px; }
+  .k3 { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px; margin-bottom: 16px; }
+  .k2g { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; margin-bottom: 16px; }
+  @media (max-width: 700px) { .k4, .k3 { grid-template-columns: repeat(2, 1fr); } }
+
+  .kpi { background: var(--surface2); border-radius: var(--radius-md); padding: 14px 16px; }
+  .kpi .lbl { font-size: 11px; color: var(--text-tertiary); margin-bottom: 3px; font-weight: 500; letter-spacing: .02em; }
+  .kpi .val { font-size: 22px; font-weight: 600; color: var(--text-primary); line-height: 1.1; }
+  .kpi .sub { font-size: 11px; color: var(--text-tertiary); margin-top: 3px; }
+
+  /* COLOR HELPERS */
+  .terra { color: var(--terra) !important; }
+  .gre { color: var(--green) !important; }
+  .war { color: var(--warn) !important; }
+  .inf { color: var(--info) !important; }
+
+  /* CARDS */
+  .card { background: var(--surface); border: .5px solid var(--border-strong); border-radius: var(--radius-lg); padding: 18px; }
+  .ctitle { font-size: 13px; font-weight: 600; color: var(--text-primary); margin-bottom: 14px; }
+
+  /* GRIDS */
+  .g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .g31 { display: grid; grid-template-columns: 1.55fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .g-col { display: flex; flex-direction: column; gap: 12px; }
+  @media (max-width: 700px) { .g2, .g31 { grid-template-columns: 1fr; } }
+
+  /* ROWS */
+  .row { display: flex; align-items: center; justify-content: space-between; padding: 8px 0; border-bottom: .5px solid var(--border); font-size: 13px; }
+  .row:last-child { border-bottom: none; }
+  .rl { color: var(--text-secondary); flex: 1; }
+  .rv { font-weight: 600; color: var(--text-primary); }
+  .rtot { border-top: 1px solid var(--border-strong); padding-top: 10px; margin-top: 4px; }
+  .rtot .rl { font-weight: 600; color: var(--text-primary); }
+
+  /* UNIT TABLE */
+  .unit-hdr { display: grid; grid-template-columns: 1fr 38px 82px 52px 36px; gap: 0; font-size: 11px; color: var(--text-tertiary); padding: 4px 0 8px; border-bottom: .5px solid var(--border-strong); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+  .unit-r { display: flex; align-items: center; gap: 8px; padding: 7px 0; border-bottom: .5px solid var(--border); font-size: 12px; }
+  .unit-r:last-child { border-bottom: none; }
+  .un { flex: 1; color: var(--text-primary); font-weight: 600; }
+  .um { color: var(--text-tertiary); min-width: 34px; font-size: 11px; }
+  .up { font-weight: 600; min-width: 50px; text-align: right; color: var(--text-primary); }
+  .uc { font-size: 11px; color: var(--text-tertiary); min-width: 32px; text-align: right; }
+
+  /* BADGES */
+  .badge { font-size: 11px; padding: 2px 8px; border-radius: 20px; font-weight: 500; white-space: nowrap; }
+  .bv { background: var(--green-bg); color: var(--green-text); }
+  .bd { background: var(--info-bg); color: var(--info-text); }
+  .ba { background: var(--warn-bg); color: var(--warn-text); }
+  .bp { background: var(--surface2); color: var(--text-secondary); border: .5px solid var(--border); }
+
+  /* GAP ALERT */
+  .gap-alert { border: 2px solid var(--terra); border-radius: var(--radius-lg); padding: 18px 22px; margin-bottom: 16px; display: flex; align-items: center; gap: 24px; background: #FEF6F4; }
+  .ga-label { font-size: 11px; text-transform: uppercase; letter-spacing: .12em; color: var(--terra); margin-bottom: 4px; font-weight: 700; }
+  .ga-val { font-size: 40px; font-weight: 700; color: var(--terra); line-height: 1; }
+  .ga-sub { font-size: 12px; color: var(--text-secondary); margin-top: 5px; }
+  .ga-r { font-size: 13px; color: var(--text-secondary); line-height: 1.8; text-align: right; }
+  .ga-r strong { color: var(--text-primary); }
+
+  /* STACKED BAR */
+  .stk { height: 48px; border-radius: var(--radius-sm); overflow: hidden; display: flex; width: 100%; margin: 12px 0 6px; }
+  .seg { height: 100%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; white-space: nowrap; overflow: hidden; }
+  .stk-scale { display: flex; justify-content: space-between; font-size: 10px; color: var(--text-tertiary); margin-bottom: 4px; }
+
+  /* LEGEND GRID */
+  .lgd { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 24px; margin-top: 14px; }
+  .lgi { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+  .ldi { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+  .lli { color: var(--text-secondary); flex: 1; }
+  .lvi { font-weight: 600; color: var(--text-primary); }
+
+  /* P BARS */
+  .pbar-w { flex: 1; height: 6px; background: var(--surface2); border-radius: 3px; overflow: hidden; margin: 0 12px; }
+  .pbar { height: 6px; border-radius: 3px; background: var(--terra); }
+  .pbar-done { background: var(--blue-dark); }
+
+  /* CHART */
+  .chart-wrap { position: relative; width: 100%; }
+  .leg { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 10px; }
+  .li { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--text-secondary); font-weight: 500; }
+  .ld { width: 10px; height: 10px; border-radius: 2px; }
+
+  /* ER ROWS */
+  .er-sep { font-size: 10px; font-weight: 700; color: var(--text-tertiary); padding: 10px 0 4px; letter-spacing: .1em; text-transform: uppercase; }
+  .er-row { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: .5px solid var(--border); font-size: 13px; }
+  .er-row:last-child { border-bottom: none; }
+  .el { color: var(--text-secondary); flex: 1; }
+  .ep { font-size: 11px; color: var(--text-tertiary); min-width: 36px; text-align: right; font-weight: 500; }
+  .ev { font-weight: 600; min-width: 110px; text-align: right; color: var(--text-primary); }
+  .er-tot { border-top: 1.5px solid var(--border-strong); padding-top: 9px; margin-top: 4px; }
+  .er-tot .el { font-weight: 600; color: var(--text-primary); }
+
+  .note { font-size: 11px; color: var(--text-tertiary); margin-top: 10px; line-height: 1.6; }
+
+  /* PRINT */
+  @media print {
+    body { background: #fff; }
+    .tabs { display: none; }
+    .panel { display: block !important; page-break-after: always; }
+    .panel:last-child { page-break-after: avoid; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="hdr">
+    <div class="hdr-logo">
+      <div class="hdr-badge">TF</div>
+      <div class="hdr-titles">
+        <span class="hdr-brand">Gesto Taller · uso interno socios</span>
+        <span class="hdr-title">Torre Frida · Dashboard de Desarrollo</span>
+      </div>
+    </div>
+    <div class="hdr-r">
+      <strong>Corte: marzo 2026</strong><br>
+      Av. Providencia 2570, Guadalajara<br>
+      Fecha actualización: 06/03/2026
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="showTab('resumen',this)">Resumen</button>
+    <button class="tab" onclick="showTab('capital',this)">Estructura de capital</button>
+    <button class="tab" onclick="showTab('comercial',this)">Comercialización</button>
+    <button class="tab" onclick="showTab('flujo',this)">Flujo de caja</button>
+    <button class="tab" onclick="showTab('obra',this)">Avance de obra</button>
+  </div>
+
+  <!-- ===================== RESUMEN ===================== -->
+  <div id="tab-resumen" class="panel active">
+    <div class="sec">Métricas generales del proyecto</div>
+    <div class="k4">
+      <div class="kpi"><div class="lbl">Valor total ventas</div><div class="val terra">$62.8M</div><div class="sub">14 unidades · 1,027 m²</div></div>
+      <div class="kpi"><div class="lbl">Costo total desarrollo</div><div class="val">$56.9M</div><div class="sub">Land + soft + hard + fin.</div></div>
+      <div class="kpi"><div class="lbl">UAI proyectada</div><div class="val gre">$5.87M</div><div class="sub">Margen 9.4% sobre ventas</div></div>
+      <div class="kpi"><div class="lbl">EBITDA</div><div class="val">$8.19M</div><div class="sub">Margen 13% sobre ventas</div></div>
+    </div>
+
+    <div class="sec">Alerta de capital · la métrica más crítica</div>
+    <div class="gap-alert">
+      <div style="flex:1;">
+        <div class="ga-label">Flujo de obra por asegurar · GAP</div>
+        <div class="ga-val">$5,546,464</div>
+        <div class="ga-sub">15.1% del presupuesto de construcción aún sin respaldo</div>
+      </div>
+      <div class="ga-r">
+        84.9% del flujo ya está resuelto:<br>
+        egresado + permutas + crédito BANSI.<br>
+        <strong>Este es el reto financiero que queda.</strong>
+      </div>
+    </div>
+
+    <div class="sec">Comercialización</div>
+    <div class="k4">
+      <div class="kpi"><div class="lbl">% comercializado</div><div class="val terra">71%</div><div class="sub">10 de 14 unidades</div></div>
+      <div class="kpi"><div class="lbl">Cobrado real</div><div class="val">$17.6M</div><div class="sub">28% del total proyecto</div></div>
+      <div class="kpi"><div class="lbl">Por cobrar (firmados)</div><div class="val war">$22.4M</div><div class="sub">Unidades vendidas/firmadas</div></div>
+      <div class="kpi"><div class="lbl">Inventario disponible</div><div class="val inf">$22.8M</div><div class="sub">4 deptos + 1 apartado</div></div>
+    </div>
+
+    <div class="g2">
+      <div class="card">
+        <div class="ctitle">Estado de resultados</div>
+        <div class="er-sep">ingresos</div>
+        <div class="er-row"><div class="el">Ventas totales</div><div class="ep">100%</div><div class="ev">$62,798,715</div></div>
+        <div class="er-sep">costos directos</div>
+        <div class="er-row"><div class="el">Terreno (land cost)</div><div class="ep">16.8%</div><div class="ev">($10,620,175)</div></div>
+        <div class="er-row"><div class="el">Indirectos (soft cost)</div><div class="ep">6.0%</div><div class="ev">($3,847,854)</div></div>
+        <div class="er-row"><div class="el">Edificación (hard cost)</div><div class="ep">58.2%</div><div class="ev">($36,694,134)</div></div>
+        <div class="er-row er-tot"><div class="el gre">Utilidad bruta</div><div class="ep">18.5%</div><div class="ev gre">$11,636,553</div></div>
+        <div class="er-sep">costos operativos</div>
+        <div class="er-row"><div class="el">Publicidad y comisiones</div><div class="ep">4.1%</div><div class="ev">($2,589,864)</div></div>
+        <div class="er-row"><div class="el">Postventa y fideicomiso</div><div class="ep">1.4%</div><div class="ev">($860,855)</div></div>
+        <div class="er-row er-tot"><div class="el gre">EBITDA</div><div class="ep">13.0%</div><div class="ev gre">$8,185,834</div></div>
+        <div class="er-sep">costo financiero</div>
+        <div class="er-row"><div class="el">Comisiones + intereses BANSI</div><div class="ep">3.7%</div><div class="ev">($2,310,932)</div></div>
+        <div class="er-row er-tot"><div class="el gre">UAI</div><div class="ep terra">9.4%</div><div class="ev gre">$5,874,901</div></div>
+      </div>
+      <div class="g-col">
+        <div class="card">
+          <div class="ctitle">Posición real de caja</div>
+          <div class="row"><div class="rl">Total ingresado real</div><div class="rv">$17,644,966</div></div>
+          <div class="row"><div class="rl">Total egresado real</div><div class="rv">$17,424,012</div></div>
+          <div class="row rtot"><div class="rl gre">Flujo neto real</div><div class="rv gre">+$220,954</div></div>
+          <div class="note">Proyecto operando en equilibrio a la fecha.</div>
+        </div>
+        <div class="card">
+          <div class="ctitle">Financiamiento BANSI</div>
+          <div class="row"><div class="rl">Línea autorizada</div><div class="rv">$20,000,000</div></div>
+          <div class="row"><div class="rl">Anticipo dispuesto</div><div class="rv">$3,200,000</div></div>
+          <div class="row"><div class="rl">Ministraciones programadas</div><div class="rv">$13,750,000</div></div>
+          <div class="row"><div class="rl">Tasa compuesta</div><div class="rv">12.8%</div></div>
+          <div class="row rtot"><div class="rl war">Saldo por financiar</div><div class="rv war">$19,574,974</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== CAPITAL ===================== -->
+  <div id="tab-capital" class="panel">
+    <div class="sec">La métrica más crítica del proyecto</div>
+    <div class="gap-alert">
+      <div style="flex:1;">
+        <div class="ga-label">Flujo de obra por asegurar · GAP</div>
+        <div class="ga-val">$5,546,464</div>
+        <div class="ga-sub">15.1% del presupuesto de construcción sin respaldo</div>
+      </div>
+      <div class="ga-r">
+        84.9% del flujo ya está resuelto:<br>
+        egresado + permutas + crédito BANSI.<br>
+        <strong>Este es el reto financiero que queda.</strong>
+      </div>
+    </div>
+
+    <div class="sec">¿De dónde viene el dinero de obra? · $36.6M total</div>
+    <div class="card" style="margin-bottom:16px;">
+      <div class="stk">
+        <div class="seg" style="width:35.2%; background:#2a5298; color:#fff;">Egresado 35%</div>
+        <div class="seg" style="width:11.9%; background:#5d8ab8; color:#fff;">Permutas 12%</div>
+        <div class="seg" style="width:37.5%; background:#8fb3d1; color:#1A1A18;">BANSI 37.5%</div>
+        <div class="seg" style="width:15.1%; background:#C84B2D; color:#fff;">GAP 15.1%</div>
+      </div>
+      <div class="stk-scale"><span>$0</span><span>$9.1M</span><span>$18.3M</span><span>$27.4M</span><span>$36.6M</span></div>
+      <div class="lgd">
+        <div class="lgi"><div class="ldi" style="background:#2a5298;"></div><span class="lli">Egresado a corte</span><span class="lvi">$12,895,610</span></div>
+        <div class="lgi"><div class="ldi" style="background:#5d8ab8;"></div><span class="lli">Permutas (Fractal + Luis Eddo.)</span><span class="lvi">$4,379,696</span></div>
+        <div class="lgi"><div class="ldi" style="background:#8fb3d1;"></div><span class="lli">Crédito BANSI por disponer</span><span class="lvi">$13,750,000</span></div>
+        <div class="lgi" style="border:1px solid #C84B2D; border-radius:5px; padding:4px 7px; background:#FEF6F4;">
+          <div class="ldi" style="background:#C84B2D;"></div>
+          <span class="lli" style="color:#C84B2D; font-weight:600;">Por asegurar · GAP</span>
+          <span class="lvi" style="color:#C84B2D;">$5,546,464</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="g2">
+      <div class="card">
+        <div class="ctitle">Cálculo del GAP paso a paso</div>
+        <div class="row"><div class="rl">Presupuesto construcción</div><div class="rv">$36,571,234</div></div>
+        <div class="row"><div class="rl">(-) Egresado a corte</div><div class="rv">($12,895,610)</div></div>
+        <div class="row rtot"><div class="rl">Saldo bruto por egresar</div><div class="rv">$23,675,624</div></div>
+        <div class="row"><div class="rl">(-) Permuta Fractal (estructura)</div><div class="rv">($2,808,655)</div></div>
+        <div class="row"><div class="rl">(-) Permuta Luis Eduardo (carp.)</div><div class="rv">($1,571,041)</div></div>
+        <div class="row rtot"><div class="rl">Saldo neto por egresar</div><div class="rv">$19,295,928</div></div>
+        <div class="row"><div class="rl">(-) Crédito BANSI disponible</div><div class="rv">($13,750,000)</div></div>
+        <div class="row" style="border-top:2px solid var(--terra); padding-top:12px; margin-top:6px;">
+          <div class="rl terra" style="font-weight:700; font-size:14px;">GAP · flujo por asegurar</div>
+          <div class="rv terra" style="font-size:16px;">$5,545,928</div>
+        </div>
+      </div>
+      <div class="g-col">
+        <div class="card">
+          <div class="ctitle">Garantía ante BANSI</div>
+          <div class="row"><div class="rl">Importe a financiar</div><div class="rv terra">$19,574,974</div></div>
+          <div class="row"><div class="rl">Ctas. por cobrar (finiquitos)</div><div class="rv gre">$11,410,083</div></div>
+          <div class="row rtot"><div class="rl terra">Saldo pendiente de garantía</div><div class="rv terra">$8,164,891</div></div>
+          <div style="height:10px;"></div>
+          <div class="row"><div class="rl">Inventario disponible</div><div class="rv gre">$22,500,000</div></div>
+          <div class="row"><div class="rl">Saldo por financiar</div><div class="rv terra">($19,574,974)</div></div>
+          <div class="row rtot"><div class="rl gre">Colchón de garantía</div><div class="rv gre">+$2,925,026</div></div>
+          <div class="note">El inventario disponible cubre el saldo con holgura.</div>
+        </div>
+        <div class="card">
+          <div class="ctitle">Posición real de caja</div>
+          <div class="row"><div class="rl">Total ingresado real</div><div class="rv">$17,644,966</div></div>
+          <div class="row"><div class="rl">Total egresado real</div><div class="rv">$17,424,012</div></div>
+          <div class="row rtot"><div class="rl gre">Flujo neto real</div><div class="rv gre">+$220,954</div></div>
+          <div class="note">Proyecto operando en equilibrio a la fecha.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== COMERCIAL ===================== -->
+  <div id="tab-comercial" class="panel">
+    <div class="sec">Estado de unidades</div>
+    <div class="k4" style="margin-bottom:16px;">
+      <div class="kpi"><div class="lbl">% comercializado</div><div class="val terra">71%</div><div class="sub">10 de 14 unidades</div></div>
+      <div class="kpi"><div class="lbl">Disponibles</div><div class="val inf">4</div><div class="sub">$22.5M en inventario</div></div>
+      <div class="kpi"><div class="lbl">Apartado</div><div class="val war">1</div><div class="sub">D-11 · $3M</div></div>
+      <div class="kpi"><div class="lbl">Cobrado / por cobrar</div><div class="val">28% / 72%</div><div class="sub">$17.6M cobrado a la fecha</div></div>
+    </div>
+    <div class="g31">
+      <div class="card">
+        <div class="ctitle">Detalle por unidad</div>
+        <div class="unit-hdr"><span>Unidad</span><span>m²</span><span>Estatus</span><span style="text-align:right;">Precio</span><span style="text-align:right;">%cob</span></div>
+        <div class="unit-r"><span class="un">D-01 Alejandro II</span><span class="um">106</span><span class="badge bp">Permuta</span><span class="up">$6.1M</span><span class="uc gre">100%</span></div>
+        <div class="unit-r"><span class="un">D-02 Alejandro I</span><span class="um">75</span><span class="badge bd">Disponible</span><span class="up">$5.4M</span><span class="uc">—</span></div>
+        <div class="unit-r"><span class="un">D-03 Diego II</span><span class="um">98</span><span class="badge bd">Disponible</span><span class="up">$6.2M</span><span class="uc">—</span></div>
+        <div class="unit-r"><span class="un">D-04 Alejandro I</span><span class="um">75</span><span class="badge bd">Disponible</span><span class="up">$5.4M</span><span class="uc">—</span></div>
+        <div class="unit-r"><span class="un">D-05 Diego I</span><span class="um">75</span><span class="badge bv">Vendido</span><span class="up">$3.9M</span><span class="uc gre">100%</span></div>
+        <div class="unit-r"><span class="un">D-06 Diego I</span><span class="um">75</span><span class="badge bd">Disponible</span><span class="up">$5.5M</span><span class="uc">—</span></div>
+        <div class="unit-r"><span class="un">D-07 León</span><span class="um">67</span><span class="badge bv">Vendido</span><span class="up">$3.7M</span><span class="uc war">58%</span></div>
+        <div class="unit-r"><span class="un">D-08 Isamli II</span><span class="um">75</span><span class="badge bp">Permuta</span><span class="up">$3.9M</span><span class="uc war">60%</span></div>
+        <div class="unit-r"><span class="un">D-09 Isamli I</span><span class="um">49</span><span class="badge bp">Permuta</span><span class="up">$2.8M</span><span class="uc gre">100%</span></div>
+        <div class="unit-r"><span class="un">D-10 Isamli I</span><span class="um">49</span><span class="badge bv">Vendido</span><span class="up">$3.1M</span><span class="uc war">48%</span></div>
+        <div class="unit-r"><span class="un">D-11 Isamli I</span><span class="um">49</span><span class="badge ba">Apartado</span><span class="up">$3.0M</span><span class="uc terra">0%</span></div>
+        <div class="unit-r"><span class="un">D-12 Isamli I</span><span class="um">49</span><span class="badge bv">Vendido</span><span class="up">$3.2M</span><span class="uc war">78%</span></div>
+        <div class="unit-r"><span class="un">D-13 Isamli I</span><span class="um">49</span><span class="badge bv">Vendido</span><span class="up">$3.0M</span><span class="uc war">39%</span></div>
+        <div class="unit-r"><span class="un">D-14 Isamli I</span><span class="um">49</span><span class="badge bv">Vendido</span><span class="up">$3.1M</span><span class="uc terra">12%</span></div>
+      </div>
+      <div class="g-col">
+        <div class="card">
+          <div class="ctitle">Ingresos por estatus</div>
+          <div class="row"><div class="rl">Vendido</div><div class="rv gre">$19,998,489</div></div>
+          <div class="row"><div class="rl">Permuta aportante</div><div class="rv">$10,563,970</div></div>
+          <div class="row"><div class="rl">Permuta obra</div><div class="rv">$2,808,655</div></div>
+          <div class="row"><div class="rl">Permuta híbrida</div><div class="rv">$3,927,601</div></div>
+          <div class="row"><div class="rl">Apartado</div><div class="rv war">$3,000,000</div></div>
+          <div class="row"><div class="rl">Disponible</div><div class="rv inf">$22,500,000</div></div>
+          <div class="row rtot"><div class="rl">Total proyecto</div><div class="rv">$62,798,715</div></div>
+        </div>
+        <div class="card">
+          <div class="ctitle">Cuentas por cobrar</div>
+          <div class="row"><div class="rl">Cobrado a la fecha</div><div class="rv gre">$17,644,966</div></div>
+          <div class="row"><div class="rl">Finiquitos pendientes</div><div class="rv war">$11,410,083</div></div>
+          <div class="row"><div class="rl">Inventario disponible</div><div class="rv inf">$22,500,000</div></div>
+          <div class="row rtot"><div class="rl">Total por realizar</div><div class="rv">$33,910,083</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== FLUJO ===================== -->
+  <div id="tab-flujo" class="panel">
+    <div class="sec">Flujo real mensual · ingresos vs. egresos</div>
+    <div class="k3" style="margin-bottom:16px;">
+      <div class="kpi"><div class="lbl">Total ingresado real</div><div class="val">$17,644,966</div><div class="sub">Cobros reales + anticipo BANSI</div></div>
+      <div class="kpi"><div class="lbl">Total egresado real</div><div class="val">$17,424,012</div><div class="sub">Todos los pagos registrados</div></div>
+      <div class="kpi"><div class="lbl">Flujo neto real</div><div class="val gre">+$220,954</div><div class="sub">Proyecto en equilibrio</div></div>
+    </div>
+    <div class="card" style="margin-bottom:16px;">
+      <div class="leg">
+        <div class="li"><div class="ld" style="background:#C84B2D;"></div>Ingresos reales</div>
+        <div class="li"><div class="ld" style="background:#888780;"></div>Egresos reales</div>
+        <div class="li"><div class="ld" style="background:#3266ad; border-radius:50%;"></div>Flujo acumulado neto</div>
+      </div>
+      <div class="chart-wrap" style="height:280px;">
+        <canvas id="cfChart" role="img" aria-label="Ingresos y egresos reales mensuales Torre Frida 2022-2026">Flujo mensual real de ingresos y egresos del proyecto Torre Frida desde enero 2022 hasta marzo 2026.</canvas>
+      </div>
+      <div class="note">* Solo movimientos reales registrados en reportes de caja. No incluye permutas ni crédito puente como ingreso operativo.</div>
+    </div>
+    <div class="card">
+      <div class="ctitle">Egresos reales acumulados por categoría</div>
+      <div class="chart-wrap" style="height:280px;">
+        <canvas id="expCat" role="img" aria-label="Egresos acumulados por partida Torre Frida a marzo 2026">Egresos por categoría de gasto acumulados a marzo 2026 del proyecto Torre Frida.</canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== OBRA ===================== -->
+  <div id="tab-obra" class="panel">
+    <div class="sec">Avance por partida · presupuesto base $36.6M</div>
+    <div class="k3" style="margin-bottom:16px;">
+      <div class="kpi"><div class="lbl">Egresado a corte</div><div class="val">$12,895,610</div><div class="sub">35.2% del presupuesto</div></div>
+      <div class="kpi"><div class="lbl">Saldo por egresar (bruto)</div><div class="val war">$23,675,624</div><div class="sub">Sin descontar permutas ni BANSI</div></div>
+      <div class="kpi"><div class="lbl">Flujo de obra asegurado</div><div class="val gre">84.9%</div><div class="sub">$31,147,670 resueltos</div></div>
+    </div>
+    <div class="card">
+      <div style="display:grid; grid-template-columns:150px 1fr 56px 70px; gap:0; font-size:11px; color:var(--text-tertiary); padding:4px 0 10px; border-bottom:.5px solid var(--border-strong); font-weight:700; text-transform:uppercase; letter-spacing:.04em;">
+        <span>Partida</span><span style="padding:0 12px;">Avance</span><span style="text-align:right;">%</span><span style="text-align:right;">Presupuesto</span>
+      </div>
+      <div class="row" style="padding:9px 0;"><div class="rl" style="max-width:150px; font-weight:500;">Excavaciones</div><div class="pbar-w"><div class="pbar pbar-done" style="width:100%;"></div></div><div class="rv" style="font-size:12px; min-width:40px; text-align:right;" class="gre">100%</div><div style="font-size:12px; color:var(--text-tertiary); min-width:70px; text-align:right;">$376K</div></div>
+      <div class="row" style="padding:9px 0;"><div class="rl" style="max-width:150px; font-weight:500;">Muros contención</div><div class="pbar-w"><div class="pbar pbar-done" style="width:100%;"></div></div><div class="rv" style="font-size:12px; min-width:40px; text-align:right;">100%</div><div style="font-size:12px; color:var(--text-tertiary); min-width:70px; text-align:right;">$1,800K</div></div>
+      <div class="row" style="padding:9px 0;"><div class="rl" style="max-width:150px; font-weight:500;">Estructura</div><div class="pbar-w"><div class="pbar" style="width:72.6%;"></div></div><div class="rv" style="font-size:12px; min-width:40px; text-align:right;">72.6%</div><div style="font-size:12px; color:var(--text-tertiary); min-width:70px; text-align:right;">$13,686K</div></div>
+      <div class="row" style="padding:9px 0;"><div class="rl" style="max-width:150px; font-weight:500;">Instalaciones</div><div class="pbar-w"><div class="pbar" style="width:8.7%;"></div></div><div class="rv" style="font-size:12px; min-width:40px; text-align:right;">8.7%</div><div style="font-size:12px; color:var(--text-tertiary); min-width:70px; text-align:right;">$5,618K</div></div>
+      <div class="row" style="padding:9px 0;"><div class="rl" style="max-width:150px; font-weight:500;">Herrerías</div><div class="pbar-w"><div class="pbar" style="width:9%;"></div></div><div class="rv" style="font-size:12px; min-width:40px; text-align:right;">9%</div><div style="font-size:12px; color:var(--text-tertiary); min-width:70px; text-align:right;">$1,204K</div></div>
+      <div class="row" style="padding:9px 0;"><div class="rl" style="max-width:150px; font-weight:500;">Obras calle</div><div class="pbar-w"><div class="pbar" style="width:12.5%;"></div></div><div class="rv" style="font-size:12px; min-width:40px; text-align:right;">12.5%</div><div style="font-size:12px; color:var(--text-tertiary); min-width:70px; text-align:right;">$1,237K</div></div>
+      <div class="row" style="padding:9px 0;"><div class="rl" style="max-width:150px; font-weight:500;">Prel. y generales</div><div class="pbar-w"><div class="pbar" style="width:3.2%;"></div></div><div class="rv" style="font-size:12px; min-width:40px; text-align:right;">3.2%</div><div style="font-size:12px; color:var(--text-tertiary); min-width:70px; text-align:right;">$1,146K</div></div>
+      <div class="row" style="padding:9px 0;"><div class="rl" style="max-width:150px; font-weight:500;">Albañilerías</div><div class="pbar-w"><div class="pbar" style="width:0.3%;"></div></div><div class="rv" style="font-size:12px; min-width:40px; text-align:right; color:var(--text-tertiary);">0%</div><div style="font-size:12px; color:var(--text-tertiary); min-width:70px; text-align:right;">$4,263K</div></div>
+      <div class="row" style="padding:9px 0;"><div class="rl" style="max-width:150px; font-weight:500;">Carpinterías</div><div class="pbar-w"><div class="pbar" style="width:0.3%;"></div></div><div class="rv" style="font-size:12px; min-width:40px; text-align:right; color:var(--text-tertiary);">0%</div><div style="font-size:12px; color:var(--text-tertiary); min-width:70px; text-align:right;">$2,584K</div></div>
+      <div class="row" style="padding:9px 0;"><div class="rl" style="max-width:150px; font-weight:500;">Aluminios</div><div class="pbar-w"><div class="pbar" style="width:0.3%;"></div></div><div class="rv" style="font-size:12px; min-width:40px; text-align:right; color:var(--text-tertiary);">0%</div><div style="font-size:12px; color:var(--text-tertiary); min-width:70px; text-align:right;">$1,585K</div></div>
+      <div class="row" style="padding:9px 0;"><div class="rl" style="max-width:150px; font-weight:500;">Equipamiento</div><div class="pbar-w"><div class="pbar" style="width:0.3%;"></div></div><div class="rv" style="font-size:12px; min-width:40px; text-align:right; color:var(--text-tertiary);">0%</div><div style="font-size:12px; color:var(--text-tertiary); min-width:70px; text-align:right;">$3,073K</div></div>
+      <div class="note" style="margin-top:12px;">Avance físico general estimado: ~38% · Partidas 100% completadas: Excavaciones y muros de contención · Construcción inicio: jul 2024</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+function showTab(name, btn) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  btn.classList.add('active');
+  if (name === 'flujo') setTimeout(buildCharts, 60);
+}
+
+var _chartsBuilt = false;
+function buildCharts() {
+  if (_chartsBuilt) return;
+  _chartsBuilt = true;
+
+  var ing = {'2022-01':0,'2022-10':0,'2022-11':0,'2022-12':0,'2023-01':0,'2023-02':0,'2023-03':0,'2023-04':0,'2023-05':0,
+    '2023-07':3219094,'2023-08':35000,'2023-09':152828,'2023-10':35000,'2023-11':93914,'2023-12':193914,
+    '2024-01':1093914,'2024-02':93914,'2024-03':93914,'2024-04':3883914,'2024-05':93914,'2024-06':93914,
+    '2024-07':93914,'2024-08':93914,'2024-09':93914,'2024-10':133914,'2024-11':133914,'2024-12':133914,
+    '2025-01':133914,'2025-02':133914,'2025-03':1133914,'2025-04':416506,'2025-05':1540000,
+    '2025-06':40000,'2025-07':40000,'2025-08':40000,'2025-09':540000,'2025-10':40000,
+    '2025-11':40000,'2025-12':40000,'2026-01':40000,'2026-02':0,'2026-03':3700000};
+
+  var eg = {'2022-01':29000,'2022-10':56550,'2022-11':51090,'2022-12':17400,
+    '2023-01':57294,'2023-02':5050,'2023-03':54389,'2023-04':50354,'2023-05':101680,'2023-07':0,
+    '2023-08':62174,'2023-09':34051,'2023-10':44051,'2023-11':57684,'2023-12':88065,
+    '2024-01':62969,'2024-02':36504,'2024-03':16133,'2024-04':1629227,'2024-05':303410,
+    '2024-06':24203,'2024-07':2564703,'2024-08':1277281,'2024-09':1311240,'2024-10':285213,
+    '2024-11':38423,'2024-12':11398,'2025-01':160537,'2025-02':43582,'2025-03':24219,
+    '2025-04':113284,'2025-05':111797,'2025-06':106191,'2025-07':1024552,'2025-08':1027214,
+    '2025-09':520163,'2025-10':1863079,'2025-11':1073229,'2025-12':275276,
+    '2026-01':228518,'2026-02':74143,'2026-03':2508693};
+
+  var keys = Object.keys(Object.assign({}, ing, eg)).sort();
+  var months = ['','Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+  var lbs = keys.map(function(k){ var p=k.split('-'); return months[parseInt(p[1])]+' '+p[0].slice(2); });
+  var iD = keys.map(function(k){ return Math.round((ing[k]||0)/1000); });
+  var eD = keys.map(function(k){ return Math.round((eg[k]||0)/1000); });
+  var acc=0, aD = keys.map(function(k){ acc+=((ing[k]||0)-(eg[k]||0)); return Math.round(acc/1000); });
+
+  new Chart(document.getElementById('cfChart'), {
+    data: { labels: lbs, datasets: [
+      {type:'bar',label:'Ingresos',data:iD,backgroundColor:'rgba(200,75,45,0.78)',borderWidth:0,order:2},
+      {type:'bar',label:'Egresos',data:eD,backgroundColor:'rgba(136,135,128,0.65)',borderWidth:0,order:2},
+      {type:'line',label:'Acumulado neto',data:aD,borderColor:'#3266ad',borderWidth:2.5,pointRadius:0,pointHoverRadius:5,fill:false,tension:0.3,order:1,yAxisID:'y2'}
+    ]},
+    options: { responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{display:false}, tooltip:{ callbacks:{ label:function(c){ return c.dataset.label+': $'+c.parsed.y.toLocaleString()+'K'; }}}},
+      scales:{
+        x:{ticks:{font:{size:10},maxRotation:45,autoSkip:true,maxTicksLimit:22},grid:{display:false}},
+        y:{ticks:{font:{size:11},callback:function(v){return '$'+v+'K';}},grid:{color:'rgba(0,0,0,0.05)'},title:{display:true,text:'Miles MXN',font:{size:10},color:'#8A8785'}},
+        y2:{position:'right',ticks:{font:{size:11},callback:function(v){return '$'+v+'K';}},grid:{display:false},title:{display:true,text:'Acumulado',font:{size:10},color:'#3266ad'}}
+      }}
+  });
+
+  var cats=[
+    {l:'Estructura / cimentación',v:9931},{l:'Muros y excavaciones',v:2176},{l:'Trámites y licencias',v:1421},
+    {l:'Comisiones bancarias',v:544},{l:'Instalaciones',v:489},{l:'Marketing y ventas',v:409},
+    {l:'Legal y gestión',v:403},{l:'Administración fideic.',v:330},{l:'Contabilidad',v:244},{l:'Otros',v:477}
+  ];
+  var colors=['#C84B2D','#D97054','#E8A08A','#888780','#B4B2A9','#3266ad','#5d8ab8','#8fb3d1','#7F77DD','#D3D1C7'];
+  new Chart(document.getElementById('expCat'),{
+    type:'bar',
+    data:{labels:cats.map(function(c){return c.l;}),datasets:[{data:cats.map(function(c){return c.v;}),backgroundColor:colors,borderWidth:0}]},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:function(c){return '$'+c.parsed.x.toLocaleString()+'K';}}}},
+      scales:{x:{ticks:{font:{size:10},callback:function(v){return '$'+v+'K';}},grid:{color:'rgba(0,0,0,0.05)'}},y:{ticks:{font:{size:11}},grid:{display:false}}}}
+  });
+}
+</script>
+</body>
+</html>
